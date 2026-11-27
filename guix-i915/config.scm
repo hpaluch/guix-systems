@@ -4,7 +4,9 @@
 
 ;; Indicate which modules to import to access the variables
 ;; used in this configuration.
-(use-modules (gnu))
+(use-modules (gnu)
+             (guix channels)
+             (gnu packages package-management))
 (use-service-modules cups
                      desktop
                      lightdm
@@ -14,6 +16,20 @@
                      xorg)
 ;; NOTE: We don't install global system-wise packages (unless necessary) to make System updates faster/more reliable
 (use-package-modules fonts)
+
+(define my-channels
+  ;; Channels that should be available to
+  ;; /run/current-system/profile/bin/guix.
+  (append (list (channel
+                  (name 'nonguix)
+                  (url "https://gitlab.com/nonguix/nonguix")
+                  ;; Enable signature verification:
+                  (introduction
+                   (make-channel-introduction
+                    "897c1a470da759236cc11798f4e0a5f7d4d59fbc"
+                    (openpgp-fingerprint
+                     "2A39 3FFF 68F4 EF7A 3D29  12AF 6F51 20A0 22FB B2D5")))))
+          %default-channels))
 
 ;; services needed only when running as specific Guest VM
 (define %guest-services
@@ -52,7 +68,20 @@
           ;; record as a second argument to 'service' below.
           (service openssh-service-type)
           (service cups-service-type)
+          (simple-service 'nonguix-substitutes guix-service-type
+                          (guix-extension (substitute-urls (list
+                                                            "https://substitutes.nonguix.org"))
+                                          (authorized-keys (list (plain-file
+                                                                  "non-guix.pub"
+                                                                  "(public-key (ecc (curve Ed25519) (q #C1FD53E5D4CE971933EC50C9F307AE2171A2D3B52C804642A7A35F84F3A4EA98#)))")))))
+
           (modify-services %my-desktop-services
+            
+            (guix-service-type config =>
+                               (guix-configuration (inherit config)
+                                                   (channels my-channels)
+                                                   (guix (guix-for-channels
+                                                          my-channels))))
             (console-font-service-type config =>
                                        (map (lambda (tty)
                                               (cons tty %my-console-font))
