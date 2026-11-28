@@ -78,8 +78,6 @@
           (service openssh-service-type)
           (service cups-service-type)
 
-;; nonguix substitutes do not work properly.
-;; fail with: substitute: In procedure time>?: TIME-ERROR type incompatible-time-types: (#<time type: time-monotonic nanosecond: 979484000 second: 1795813731> . #<time type: time-utc nanosecond: 0 second: 1795808011>)
           (simple-service 'nonguix-substitutes guix-service-type
                           (guix-extension (substitute-urls (list
                                                             "https://substitutes.nonguix.org"))
