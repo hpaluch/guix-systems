@@ -1,12 +1,9 @@
-;; This is an operating system configuration generated
-;; by the graphical installer.
-;;
+;; Xfce/X11 + nonguix kernel with i915 firmware
 
-;; Indicate which modules to import to access the variables
-;; used in this configuration.
 (use-modules (gnu)
              (guix channels)
-             (gnu packages package-management))
+             (gnu packages package-management)
+	     (nongnu packages linux))
 (use-service-modules cups
                      desktop
                      lightdm
@@ -50,6 +47,11 @@
   (keyboard-layout (keyboard-layout "us"))
   (host-name "guix-i915")
 
+  ;; nonguix kernel (supports blobs + binary firmware)
+  (kernel linux)
+  ;; nonguix firmware - selected i915 only
+  (firmware (cons* i915-firmware %base-firmware))
+
   ;; The list of user accounts ('root' is implicit).
   (users (cons* (user-account
                   (name "ansible")
@@ -68,13 +70,15 @@
           ;; record as a second argument to 'service' below.
           (service openssh-service-type)
           (service cups-service-type)
+
+;; nonguix substitutes do not work properly.
+;; fail with: substitute: In procedure time>?: TIME-ERROR type incompatible-time-types: (#<time type: time-monotonic nanosecond: 979484000 second: 1795813731> . #<time type: time-utc nanosecond: 0 second: 1795808011>)
           (simple-service 'nonguix-substitutes guix-service-type
                           (guix-extension (substitute-urls (list
                                                             "https://substitutes.nonguix.org"))
                                           (authorized-keys (list (plain-file
                                                                   "non-guix.pub"
                                                                   "(public-key (ecc (curve Ed25519) (q #C1FD53E5D4CE971933EC50C9F307AE2171A2D3B52C804642A7A35F84F3A4EA98#)))")))))
-
           (modify-services %my-desktop-services
             
             (guix-service-type config =>
