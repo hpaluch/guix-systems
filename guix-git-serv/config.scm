@@ -39,16 +39,16 @@
                 (default-value #t)
                 (description "Generate main index.html for nginx")))
 
-(define my-hostname
+(define %my-hostname
   "guix-git-serv")
-(define my-fqdn
-  (string-append my-hostname ".example.com"))
+(define %my-fqdn
+  (string-append %my-hostname ".example.com"))
 
 (operating-system
   (locale "en_US.utf8")
   (timezone "Europe/Berlin")
   (keyboard-layout (keyboard-layout "us"))
-  (host-name my-hostname)
+  (host-name %my-hostname)
 
   ;; The list of user accounts ('root' is implicit).
   (users (cons* (user-account
@@ -77,8 +77,7 @@
                           (nginx-configuration (server-blocks (list (nginx-server-configuration
                                                                      (listen '
                                                                              ("80"))
-                                                                     (server-name '
-                                                                      ("guix-git-serv.example.com"))
+                                                                     (server-name (list %my-fqdn))
                                                                      (locations
                                                                       (list (git-http-nginx-location-configuration
                                                                              (git-http-configuration
