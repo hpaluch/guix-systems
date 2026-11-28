@@ -4,7 +4,7 @@
              (guix channels)
              (gnu packages package-management)
              (gnu packages linux)
-	     (nongnu packages linux))
+             (nongnu packages linux))
 (use-service-modules cups
                      desktop
                      lightdm
@@ -12,8 +12,6 @@
                      ssh
                      virtualization
                      xorg)
-;; NOTE: We don't install global system-wise packages (unless necessary) to make System updates faster/more reliable
-(use-package-modules fonts)
 
 (define my-channels
   ;; Channels that should be available to
@@ -34,13 +32,9 @@
   (if (file-exists? "/dev/virtio-ports/org.qemu.guest_agent.0")
       (list (service qemu-guest-agent-service-type))
       (list)))
+
 (define %my-desktop-services
   (append %guest-services %desktop-services))
-
-;; custom console font, original from gnu/services/base.scm
-(define %my-console-font
-  #~(string-append #+font-gnu-unifont:psf
-                   "/share/consolefonts/Uni1-VGA16.psf.gz"))
 
 (operating-system
   (locale "en_US.utf8")
@@ -51,10 +45,10 @@
   ;; nonguix kernel (supports blobs + binary firmware)
   ;; no longer works: (kernel linux)
   (kernel (customize-linux #:linux linux
-			     ;; example options from guix/gnu/system/examples/raspberry-pi-64.tmpl
-                             ;;#:extra-version "gnu-bcmrpi3"
-                             ;;#:defconfig %bcmrpi3-defconfig
-                             ))
+                           ;; example options from guix/gnu/system/examples/raspberry-pi-64.tmpl
+                           ;; #:extra-version "gnu-bcmrpi3"
+                           ;; #:defconfig %bcmrpi3-defconfig
+                           ))
 
   ;; nonguix firmware - selected i915 only
   (firmware (cons* i915-firmware %base-firmware))
@@ -91,11 +85,6 @@
                                                    (channels my-channels)
                                                    (guix (guix-for-channels
                                                           my-channels))))
-            (console-font-service-type config =>
-                                       (map (lambda (tty)
-                                              (cons tty %my-console-font))
-                                            '("tty1" "tty2" "tty3" "tty4"
-                                              "tty5" "tty6")))
             (elogind-service-type config =>
                                   (elogind-configuration (inherit config)
                                                          (idle-action 'ignore)))
