@@ -51,11 +51,7 @@
   ;; nonguix kernel (supports blobs + binary firmware)
   ;; no longer works: (kernel linux)
   (kernel (customize-linux #:linux linux
-                             ;; It is possible to use a specific defconfig
-                             ;; file, for example the "bcmrpi3_defconfig" with
-                             ;; the variable shown below.  Unfortunately the
-                             ;; kernel built from the linux-libre sources with
-                             ;; this defconfig file does not boot.
+			     ;; example options from guix/gnu/system/examples/raspberry-pi-64.tmpl
                              ;;#:extra-version "gnu-bcmrpi3"
                              ;;#:defconfig %bcmrpi3-defconfig
                              ))
