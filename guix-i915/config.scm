@@ -3,6 +3,7 @@
 (use-modules (gnu)
              (guix channels)
              (gnu packages package-management)
+             (gnu packages linux)
 	     (nongnu packages linux))
 (use-service-modules cups
                      desktop
@@ -48,7 +49,17 @@
   (host-name "guix-i915")
 
   ;; nonguix kernel (supports blobs + binary firmware)
-  (kernel linux)
+  ;; no longer works: (kernel linux)
+  (kernel (customize-linux #:linux linux
+                             ;; It is possible to use a specific defconfig
+                             ;; file, for example the "bcmrpi3_defconfig" with
+                             ;; the variable shown below.  Unfortunately the
+                             ;; kernel built from the linux-libre sources with
+                             ;; this defconfig file does not boot.
+                             ;;#:extra-version "gnu-bcmrpi3"
+                             ;;#:defconfig %bcmrpi3-defconfig
+                             ))
+
   ;; nonguix firmware - selected i915 only
   (firmware (cons* i915-firmware %base-firmware))
 
