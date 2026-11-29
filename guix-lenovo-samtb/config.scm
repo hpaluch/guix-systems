@@ -1,40 +1,6 @@
 ;; Guix with Xfce4 on Lenovo Notebook on Samsung 1TB "SAMTB" SSD (additional storage)
 
-#!
-IMPORTANT BOOTSTRAP NOTES: to void chickend and egg problem:
-
-1st you need to do this:
-
-Comment out:
-;;      (nongnu packages linux)
-;;	(kernel ...)
-;;	(firmware ...)
-
-Run as root:
-
-cd
-curl -fLO https://substitutes.nonguix.org/signing-key.pub
-guix archive --authorize < signing-key.pub
-guix system reconfigure /etc/config.scm \
-       	--substitute-urls='https://ci.guix.gnu.org https://bordeaux.guix.gnu.org https://substitutes.nonguix.org'
-
-Reboot
-
-After reboot:
-
-Uncomment :
-	(nongnu packages linux)
-	(kernel ...)
-	(firmware ...)
-
-Run again:
-sudo -i guix system reconfigure /etc/config.scm
-!#
-
-;; Indicate which modules to import to access the variables
-;; used in this configuration.
-(use-modules 
-             (guix channels)
+(use-modules (guix channels)
              (gnu)
              (gnu packages linux)
              (nongnu packages linux)
@@ -110,7 +76,13 @@ sudo -i guix system reconfigure /etc/config.scm
 
   (services
    (cons* (service xfce-desktop-service-type)
-          (service lightdm-service-type)
+          (service lightdm-service-type
+                   (lightdm-configuration (xorg-configuration (xorg-configuration
+                                                               ;; enable touchpad on Lenovo (detecting clicks by taping)
+                                                               (modules (cons
+                                                                         "xf86-input-synaptics"
+                                                                         %default-xorg-modules))))))
+
           (service openssh-service-type)
           (service cups-service-type)
           (service tlp-service-type)
@@ -118,13 +90,13 @@ sudo -i guix system reconfigure /etc/config.scm
           (service qemu-binfmt-service-type
                    (qemu-binfmt-configuration (platforms (lookup-qemu-platforms
                                                           "arm" "aarch64"))))
-            (simple-service 'nonguix-substitutes guix-service-type
+          (simple-service 'nonguix-substitutes guix-service-type
                           (guix-extension (substitute-urls (list
                                                             "https://substitutes.nonguix.org"))
                                           (authorized-keys (list (plain-file
                                                                   "non-guix.pub"
                                                                   "(public-key (ecc (curve Ed25519) (q #C1FD53E5D4CE971933EC50C9F307AE2171A2D3B52C804642A7A35F84F3A4EA98#)))")))))
-         (modify-services %desktop-services
+          (modify-services %desktop-services
             (guix-service-type config =>
                                (guix-configuration (inherit config)
                                                    (channels my-channels)
