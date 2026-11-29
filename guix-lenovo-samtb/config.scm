@@ -1,8 +1,43 @@
 ;; Guix with Xfce4 on Lenovo Notebook on Samsung 1TB "SAMTB" SSD (additional storage)
 
+#!
+IMPORTANT BOOTSTRAP NOTES: to void chickend and egg problem:
+
+1st you need to do this:
+
+Comment out:
+;;      (nongnu packages linux)
+;;	(kernel ...)
+;;	(firmware ...)
+
+Run as root:
+
+cd
+curl -fLO https://substitutes.nonguix.org/signing-key.pub
+guix archive --authorize < signing-key.pub
+guix system reconfigure /etc/config.scm \
+       	--substitute-urls='https://ci.guix.gnu.org https://bordeaux.guix.gnu.org https://substitutes.nonguix.org'
+
+Reboot
+
+After reboot:
+
+Uncomment :
+	(nongnu packages linux)
+	(kernel ...)
+	(firmware ...)
+
+Run again:
+sudo -i guix system reconfigure /etc/config.scm
+!#
+
 ;; Indicate which modules to import to access the variables
 ;; used in this configuration.
-(use-modules (gnu)
+(use-modules 
+             (guix channels)
+             (gnu)
+             (gnu packages linux)
+             (nongnu packages linux)
              (gnu packages package-management)
              (srfi srfi-1))
 (use-service-modules cups
@@ -31,19 +66,36 @@
                      xfce
                      xorg)
 
-;; services needed only when running as specific Guest VM
-(define %guest-services
-  (if (file-exists? "/dev/virtio-ports/org.qemu.guest_agent.0")
-      (list (service qemu-guest-agent-service-type))
-      (list)))
-(define %my-desktop-services
-  (append %guest-services %desktop-services))
+(define my-channels
+  ;; Channels that should be available to
+  ;; /run/current-system/profile/bin/guix.
+  (append (list (channel
+                  (name 'nonguix)
+                  (url "https://gitlab.com/nonguix/nonguix")
+                  ;; Enable signature verification:
+                  (introduction
+                   (make-channel-introduction
+                    "897c1a470da759236cc11798f4e0a5f7d4d59fbc"
+                    (openpgp-fingerprint
+                     "2A39 3FFF 68F4 EF7A 3D29  12AF 6F51 20A0 22FB B2D5")))))
+          %default-channels))
 
 (operating-system
   (locale "en_US.utf8")
   (timezone "Europe/Berlin")
   (keyboard-layout (keyboard-layout "us"))
   (host-name "guix-samtb")
+
+  ;; nonguix kernel (supports blobs + binary firmware)
+  ;; no longer works: (kernel linux)
+  (kernel (customize-linux #:linux linux
+                           ;; example options from guix/gnu/system/examples/raspberry-pi-64.tmpl
+                           ;; #:extra-version "gnu-bcmrpi3"
+                           ;; #:defconfig %bcmrpi3-defconfig
+                           ))
+
+  ;; nonguix firmware - selected i915 only
+  (firmware (cons* i915-firmware %base-firmware))
 
   ;; The list of user accounts ('root' is implicit).
   (users (cons* (user-account
@@ -66,7 +118,18 @@
           (service qemu-binfmt-service-type
                    (qemu-binfmt-configuration (platforms (lookup-qemu-platforms
                                                           "arm" "aarch64"))))
-          (modify-services %my-desktop-services
+            (simple-service 'nonguix-substitutes guix-service-type
+                          (guix-extension (substitute-urls (list
+                                                            "https://substitutes.nonguix.org"))
+                                          (authorized-keys (list (plain-file
+                                                                  "non-guix.pub"
+                                                                  "(public-key (ecc (curve Ed25519) (q #C1FD53E5D4CE971933EC50C9F307AE2171A2D3B52C804642A7A35F84F3A4EA98#)))")))))
+         (modify-services %desktop-services
+            (guix-service-type config =>
+                               (guix-configuration (inherit config)
+                                                   (channels my-channels)
+                                                   (guix (guix-for-channels
+                                                          my-channels))))
             (elogind-service-type config =>
                                   (elogind-configuration (inherit config)
                                                          (idle-action 'ignore)))
