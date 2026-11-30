@@ -11,8 +11,8 @@
 (use-modules (gnu)
              (gnu packages fonts)
              (gnu packages xorg)
-             (srfi srfi-1))
-(use-service-modules cups desktop networking ssh xorg)
+             (srfi srfi-1)) ;; includes (fold)
+(use-service-modules cups desktop networking ssh virtualization xorg)
 
 ;; FIXME: %default-issue is not exported from (gnu system)...
 ;; copied from guix/gnu/system.scm and renamed from %default-issue to %default-issue-copy
@@ -45,6 +45,10 @@
                 %base-user-accounts))
   ;; FIXME: I wanted to print IP address, but mingetty does not support that...
   (issue (string-append %default-issue-copy "\nKernel: \\r \\v on \\m\n\n"))
+
+  ;; install base packages, but remove "iw" and "wireless-tools" from them:
+  (packages (fold delete %base-packages (map specification->package '("iw" "wireless-tools"))))
+
   ;; Below is the list of system services.  To search for available
   ;; services, run 'guix system search KEYWORD' in a terminal.
   (services
@@ -54,7 +58,19 @@
             (service openssh-service-type)
             (service dhcpcd-service-type)
             ;; Guix Home depends on elogind
-            (service elogind-service-type))
+            (service elogind-service-type)
+            (service qemu-binfmt-service-type
+                     (qemu-binfmt-configuration
+                      (platforms
+                       (lookup-qemu-platforms
+                        "arm"
+                        "aarch64"
+                        ;;"ppc64le"
+                        ;; "riscv64"
+                        ;; I'm not sure which mips thing is relevant
+                        ;; "mips" "mipsel" "mipsn32" "mipsn32el" "mips64" "mips64el"
+                        )))))
+
            (modify-services %base-services
              (console-font-service-type config =>
                                         (map (lambda (tty)
