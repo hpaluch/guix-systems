@@ -30,6 +30,7 @@
   (mapped-devices (list (mapped-device
                           (source (uuid "7392ce58-ce11-4ec9-af07-7d27dee2887b"))
                           (target "guix-root")
+                          (arguments '(#:allow-discards? #t))
                           (type luks-device-mapping))))
 
   (file-systems (append (list (file-system
