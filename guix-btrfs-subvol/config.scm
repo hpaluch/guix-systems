@@ -3,7 +3,8 @@
 ;; Indicate which modules to import to access the variables
 ;; used in this configuration.
 (use-modules (gnu)
-             (guix modules))
+             (guix modules)
+             (srfi srfi-1))
 (use-service-modules networking ssh version-control)
 (use-package-modules mc screen ssh tmux vim)
 
@@ -52,7 +53,12 @@ and options."
                   (supplementary-groups '("wheel" "netdev" "audio" "video")))
                 %base-user-accounts))
 
-  (packages (append (list screen tmux vim mc) %base-packages))
+  ;; add few utils and remove iw and wireless-tools from %base-packages
+  (packages (cons* mc screen tmux vim
+                   (fold delete %base-packages
+                         (map specification->package
+                              '("iw" "wireless-tools")))))
+
   (services
    (append (list (service openssh-service-type
                           (openssh-configuration (openssh openssh-sans-x)
