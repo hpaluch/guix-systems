@@ -14,6 +14,29 @@ Start      End  Sectors  Size Id Type
 
 Yes, that's enough (grub is stored between MBR and 2048 sector).
 
+Next I did roughly this (I forgot to save history, have just console log):
+
+```shell
+mkfs.btrfs -L guix /dev/vda1
+mount /dev/vda1 /mnt
+cd /mnt
+btrfs su cr @root
+btrfs su cr @home
+btrfs su cr @cache
+cd /
+umount /mnt
+mount -o compress=zstd,subvol=@root /dev/vda1 /mnt
+mkdir -p /mnt/etc{etc,home,var/cache}
+mount -o compress=zstd,subvol=@home /dev/vda1 /mnt/home
+mount -o compress=zstd,subvol=@cache /dev/vda1 /mnt/var/cache
+herd start cow-store /mnt
+# prepared /mnt/etc/config.scm and run:
+guix system init /mnt/etc/config.scm /mnnfig.scm /mnt
+umount -lR /mnt
+reboot
+```
+
+
 Below is output of  `lsblk` with `uuid`:
 
 ```shell
